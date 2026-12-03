@@ -17,7 +17,12 @@ from pychess.Utils.const import (
     SOUND_MUTE,
 )
 from pychess.System.Log import log
-from pychess.System.prefix import addDataPrefix, addUserConfigPrefix, getDataPrefix
+from pychess.System.prefix import (
+    addDataPrefix,
+    addUserConfigPrefix,
+    getDataPrefix,
+    getDocumentsDir,
+)
 
 section = "General"
 configParser = RawConfigParser(default_section=section)
@@ -126,7 +131,7 @@ DEFAULTS = {
         "lightcolour": "",
         "movetextFont": "FreeSerif Regular 12",
         "autoSave": True,
-        "autoSavePath": os.path.expanduser("~"),
+        "autoSavePath": getDocumentsDir(),
         "autoSaveFormat": "pychess",
         "saveEmt": False,
         "saveEval": False,

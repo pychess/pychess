@@ -90,6 +90,25 @@ def get_user_cache_dir():
     return __get_user_dir("XDG_CACHE_HOME", ".cache")
 
 
+def getDocumentsDir():
+    """Return the user's Documents folder, falling back to the home folder.
+
+    XDG user directories can be localised or moved, so ask GLib first when it
+    is available. Headless tools and tests do not have GLib, so they fall back
+    to the conventional ~/Documents, and to $HOME when that does not exist.
+    """
+    home = os.path.expanduser("~")
+    try:
+        from gi.repository import GLib
+
+        path = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+    except Exception:
+        path = None
+    if not path:
+        path = os.path.join(home, "Documents")
+    return path if os.path.isdir(path) else home
+
+
 pychess = "pychess"
 
 
