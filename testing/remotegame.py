@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
@@ -333,6 +334,53 @@ class RemoteGameTestCase(unittest.TestCase):
         self.executeTest(InternetGameEuropeechecs(), links)
 
     def testChessCom(self):
+        provider = InternetGameChessCom()
+        game_url = "https://www.chess.com/live/game/3638784952"
+        self.assertTrue(
+            provider.assign_game("https://www.CHESS.com/live/game/3638784952#anchor")
+        )
+        response = Mock()
+        response.info.return_value.get_content_charset.return_value = "utf-8"
+        response.read.return_value = json.dumps(
+            {
+                "game": {
+                    "isRated": True,
+                    "isFinished": True,
+                    "pgnHeaders": {"White": "Alice", "Black": "Bob", "Result": "1-0"},
+                    "moveList": "mC0K",  # e2-e4, e7-e5
+                }
+            }
+        ).encode("utf-8")
+
+        with patch(
+            "pychess.Savers.remotegame.urlopen", return_value=response
+        ) as urlopen:
+            pgn = provider.sanitize(provider.download_game())
+
+        urlopen.assert_called_once()
+        request = urlopen.call_args.args[0]
+        self.assertEqual(
+            request.full_url, "https://www.chess.com/callback/live/game/3638784952"
+        )
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(
+            pgn.splitlines()[:-1],
+            [
+                '[White "Alice"]',
+                '[Black "Bob"]',
+                '[Result "1-0"]',
+                "",
+                f"{{{game_url}}}",
+            ],
+        )
+        self.assertEqual(pgn.splitlines()[-1].split(), ["e4", "e5", "1-0"])
+        response.close.assert_called_once()
+
+    @unittest.skipUnless(
+        os.environ.get("PYCHESS_TEST_CHESSCOM_LIVE") == "1",
+        "Set PYCHESS_TEST_CHESSCOM_LIVE=1 to test the live Chess.com endpoint",
+    )
+    def testChessComLive(self):
         links = [
             ("https://www.CHESS.com/live/game/3638784952#anchor", True),  # Live game
             ("3638784952", False),  # Short ID (possible via the generic function only)
