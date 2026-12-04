@@ -21,7 +21,7 @@ from pychess.System.prefix import (
     addDataPrefix,
     addUserConfigPrefix,
     getDataPrefix,
-    getDocumentsDir,
+    getDefaultAutoSavePath,
 )
 
 section = "General"
@@ -131,7 +131,7 @@ DEFAULTS = {
         "lightcolour": "",
         "movetextFont": "FreeSerif Regular 12",
         "autoSave": True,
-        "autoSavePath": getDocumentsDir(),
+        "autoSavePath": getDefaultAutoSavePath(),
         "autoSaveFormat": "pychess",
         "saveEmt": False,
         "saveEval": False,

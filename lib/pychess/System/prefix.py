@@ -109,6 +109,20 @@ def getDocumentsDir():
     return path if os.path.isdir(path) else home
 
 
+def getDefaultAutoSavePath():
+    """Return the folder finished games are archived in by default.
+
+    Keep using $HOME when an archive from an older install is already there, so
+    an upgrade does not split the history in two. Otherwise use the dedicated
+    data folder, which keeps autosaved games out of both $HOME and Documents.
+    """
+    home = os.path.expanduser("~")
+    for name in ("pychess.pgn", "pychess.sqlite"):
+        if os.path.isfile(os.path.join(home, name)):
+            return home
+    return getUserDataPrefix()
+
+
 pychess = "pychess"
 
 

@@ -1,7 +1,10 @@
+import atexit
 import os
 import os.path
 import asyncio
 import logging
+import shutil
+import tempfile
 import unittest
 
 from pychess.Utils.Move import Move
@@ -24,11 +27,19 @@ log.logger.setLevel(logging.INFO)
 base_name = "pychess_test"
 conf.set("saveOwnGames", True)
 conf.set("autoSaveFormat", base_name)
-default_path = os.path.expanduser("~")
-test_pgn = os.path.join(default_path, "%s.pgn" % base_name)
-test_bin = os.path.join(default_path, "%s.bin" % base_name)
-test_scout = os.path.join(default_path, "%s.scout" % base_name)
-test_sqlite = os.path.join(default_path, "%s.sqlite" % base_name)
+
+# Keep the autosaved archive out of the developer's real folders. The three
+# tests below share this directory, so it lives until the process exits.
+original_auto_save_path = conf.get("autoSavePath")
+test_dir = tempfile.mkdtemp(prefix="pychess-savegame-")
+conf.set("autoSavePath", test_dir)
+atexit.register(conf.set, "autoSavePath", original_auto_save_path)
+atexit.register(shutil.rmtree, test_dir, ignore_errors=True)
+
+test_pgn = os.path.join(test_dir, "%s.pgn" % base_name)
+test_bin = os.path.join(test_dir, "%s.bin" % base_name)
+test_scout = os.path.join(test_dir, "%s.scout" % base_name)
+test_sqlite = os.path.join(test_dir, "%s.sqlite" % base_name)
 
 for f in (test_pgn, test_bin, test_scout, test_sqlite):
     if os.path.isfile(f):
