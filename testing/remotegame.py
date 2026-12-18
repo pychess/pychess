@@ -1,5 +1,7 @@
 import json
+import os
 import unittest
+from base64 import b64encode
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -333,6 +335,53 @@ class RemoteGameTestCase(unittest.TestCase):
         self.executeTest(InternetGameEuropeechecs(), links)
 
     def testChessCom(self):
+        provider = InternetGameChessCom()
+        game_url = "https://www.chess.com/live/game/3638784952"
+        self.assertTrue(
+            provider.assign_game("https://www.CHESS.com/live/game/3638784952#anchor")
+        )
+        response = Mock()
+        response.info.return_value.get_content_charset.return_value = "utf-8"
+        response.read.return_value = json.dumps(
+            {
+                "game": {
+                    "isRated": True,
+                    "isFinished": True,
+                    "pgnHeaders": {"White": "Alice", "Black": "Bob", "Result": "1-0"},
+                    "moveList": "mC0K",  # e2-e4, e7-e5
+                }
+            }
+        ).encode("utf-8")
+
+        with patch(
+            "pychess.Savers.remotegame.urlopen", return_value=response
+        ) as urlopen:
+            pgn = provider.sanitize(provider.download_game())
+
+        urlopen.assert_called_once()
+        request = urlopen.call_args.args[0]
+        self.assertEqual(
+            request.full_url, "https://www.chess.com/callback/live/game/3638784952"
+        )
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(
+            pgn.splitlines()[:-1],
+            [
+                '[White "Alice"]',
+                '[Black "Bob"]',
+                '[Result "1-0"]',
+                "",
+                f"{{{game_url}}}",
+            ],
+        )
+        self.assertEqual(pgn.splitlines()[-1].split(), ["e4", "e5", "1-0"])
+        response.close.assert_called_once()
+
+    @unittest.skipUnless(
+        os.environ.get("PYCHESS_TEST_CHESSCOM_LIVE") == "1",
+        "Set PYCHESS_TEST_CHESSCOM_LIVE=1 to test the live Chess.com endpoint",
+    )
+    def testChessComLive(self):
         links = [
             ("https://www.CHESS.com/live/game/3638784952#anchor", True),  # Live game
             ("3638784952", False),  # Short ID (possible via the generic function only)
@@ -507,6 +556,49 @@ class RemoteGameTestCase(unittest.TestCase):
         self.executeTest(InternetGameChessking(), links)
 
     def testIdeachess(self):
+        provider = InternetGameIdeachess()
+        puzzle_url = "www.ideachess.com/chess_tactics_puzzles/checkmate_n/37431"
+        self.assertTrue(provider.assign_game(f"http://{puzzle_url}"))
+        fen = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
+        response = Mock()
+        response.info.return_value.get_content_charset.return_value = "utf-8"
+        response.read.return_value = json.dumps(
+            {
+                "action": 200,
+                "data": {
+                    "FEN": b64encode(fen.encode()).decode(),
+                    "PGN": "1. Qg7#",
+                    "requiredMoves": 1,
+                    "extraInfo": "",
+                },
+            }
+        ).encode()
+
+        with patch(
+            "pychess.Savers.remotegame.urlopen", return_value=response
+        ) as urlopen:
+            pgn = provider.sanitize(provider.download_game())
+
+        urlopen.assert_called_once()
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://www.ideachess.com/com/ajax2")
+        self.assertEqual(request.get_method(), "POST")
+        message = parse_qs(request.data.decode())["message"][0]
+        self.assertEqual(
+            json.loads(message),
+            {"action": 100, "data": {"problemNumber": 37431, "kind": "m"}},
+        )
+        self.assertIn(f'[FEN "{fen}"]', pgn)
+        self.assertIn('[SetUp "1"]', pgn)
+        self.assertIn(f"{{https://{puzzle_url}}}", pgn)
+        self.assertEqual(pgn.splitlines()[-1], "1. Qg7# *")
+        response.close.assert_called_once()
+
+    @unittest.skipUnless(
+        os.environ.get("PYCHESS_TEST_IDEACHESS_LIVE") == "1",
+        "Set PYCHESS_TEST_IDEACHESS_LIVE=1 to test the live IdeaChess endpoint",
+    )
+    def testIdeachessLive(self):
         links = [
             (
                 "http://www.ideachess.com/chess_tactics_puzzles/checkmate_n/37431",

@@ -1770,8 +1770,8 @@ class InternetGameIdeachess(InternetGameInterface):
         if self.url_type is None or self.id is None:
             return None
 
-        # Fetch the puzzle
-        api = "http://www.ideachess.com/com/ajax2"
+        # Post directly to HTTPS so the HTTP redirect cannot drop the puzzle request.
+        api = "https://www.ideachess.com/com/ajax2"
         data = {
             "message": f'{{"action":100,"data":{{"problemNumber":{self.id},"kind":"{self.url_type}"}}}}'
         }
@@ -1784,12 +1784,12 @@ class InternetGameIdeachess(InternetGameInterface):
         game = {}
         if self.url_type == "m":
             game["_url"] = (
-                "http://www.ideachess.com/chess_tactics_puzzles/checkmate_n/%s"
+                "https://www.ideachess.com/chess_tactics_puzzles/checkmate_n/%s"
                 % self.id
             )
         elif self.url_type == "t":
             game["_url"] = (
-                "http://www.ideachess.com/chess_tactics_puzzles/tactics_n/%s" % self.id
+                "https://www.ideachess.com/chess_tactics_puzzles/tactics_n/%s" % self.id
             )
         else:
             assert False
