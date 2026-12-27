@@ -16,7 +16,7 @@ from pychess.System import conf
 from pychess.System.Log import log
 from pychess.System.protoopen import isWriteable
 from pychess.System.uistuff import GladeWidgets
-from pychess.System.prefix import addUserConfigPrefix
+from pychess.System.prefix import addUserConfigPrefix, getDocumentsDir
 from pychess.Savers.pgn import parseDateTag
 from pychess.Utils.const import (
     UNFINISHED_STATES,
@@ -922,7 +922,7 @@ def get_save_dialog(export=False):
             Gtk.ResponseType.ACCEPT,
         ),
     )
-    savedialog.set_current_folder(os.path.expanduser("~"))
+    savedialog.set_current_folder(getDocumentsDir())
 
     # Add widgets to the savedialog
     savecombo = Gtk.ComboBox()
