@@ -56,6 +56,9 @@ Known caveats:
 - Plain test runs may fail because PyChess writes config and log files under
   the user's XDG config/data locations.
 - GTK tests need a display. Use `xvfb-run` in headless environments.
+- The Chess.com and IdeaChess import tests use offline fixtures by default.
+  Set `PYCHESS_TEST_CHESSCOM_LIVE=1` or `PYCHESS_TEST_IDEACHESS_LIVE=1` to
+  run the corresponding live test.
 - In restricted sandboxes, GdkPixbuf image loading may fail through Glycin and
   D-Bus with `Operation not permitted`. If the same command passes outside the
   sandbox, treat that as an environment restriction rather than a test failure.
