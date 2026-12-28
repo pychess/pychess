@@ -18,7 +18,7 @@ lazy-importer==0.1.0
 packaging==26.4
 pluggy==1.7.0
 ptyprocess==0.7.0
-Pygments==2.21.0
+Pygments==2.21.1
 tomli==2.5.0
 typing_extensions==4.16.0
 zipp==4.1.2
